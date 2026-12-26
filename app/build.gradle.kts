@@ -1,7 +1,18 @@
+import java.util.Properties
+
 plugins {
+    alias(libs.plugins.hilt)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.serialization)
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
 }
+
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+val weatherKey = localProperties.getProperty("WEATHER_API_KEY", "").trim()
 
 android {
     namespace = "com.example.skyview"
@@ -10,6 +21,7 @@ android {
     }
 
     defaultConfig {
+        buildConfigField("String", "WEATHER_API_KEY", groovy.json.JsonOutput.toJson(weatherKey))
         applicationId = "com.example.skyview"
         minSdk = 26
         targetSdk = 37
@@ -33,10 +45,22 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
 dependencies {
+    implementation(libs.hilt.android)
+    ksp(libs.hilt.compiler)
+    implementation(libs.retrofit.core)
+    implementation(libs.retrofit.serialization)
+    implementation(libs.okhttp)
+    implementation(libs.serialization.json)
+    implementation(libs.navigation.compose)
+    implementation(libs.androidx.lifecycle.compose)
+    implementation(libs.androidx.lifecycle.viewmodel)
+    testImplementation(libs.coroutines.test)
+    testImplementation(libs.turbine)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)

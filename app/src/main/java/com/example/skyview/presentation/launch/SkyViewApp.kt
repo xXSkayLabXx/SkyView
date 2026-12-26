@@ -1,0 +1,48 @@
+package com.example.skyview.presentation.launch
+
+import android.animation.ValueAnimator
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import kotlinx.serialization.Serializable
+
+@Serializable
+private object Splash
+
+@Serializable
+private object Main
+
+@Composable
+fun SkyViewApp(viewModel: LaunchViewModel) {
+    val controller = rememberNavController()
+    val motion = ValueAnimator.areAnimatorsEnabled()
+    NavHost(
+        navController = controller,
+        startDestination = Splash,
+        enterTransition = { if (motion) fadeIn(tween(260)) else EnterTransition.None },
+        exitTransition = { if (motion) fadeOut(tween(220)) else ExitTransition.None }
+    ) {
+        composable<Splash> {
+            val state by viewModel.uiState.collectAsStateWithLifecycle()
+            LaunchedEffect(motion) {
+                if (!motion) viewModel.onFrame(0, false)
+                while (!viewModel.uiState.value.complete) {
+                    withFrameMillis { viewModel.onFrame(it, true) }
+                }
+                controller.navigate(Main) {
+                    popUpTo<Splash> { inclusive = true }
+                    launchSingleTop = true
+                }
+            }
+            if (motion) LaunchScreen(progress = state.progress)
+        }
+        composable<Main> { MainScreen() }
+    }
+}

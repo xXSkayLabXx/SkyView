@@ -1,3 +1,15 @@
 <resources>
     <string name="app_name">SkyView</string>
+    <string name="empty_title">Aún no hay ciudades</string>
+    <string name="empty_hint">Busca una ciudad para consultar el tiempo.</string>
+    <string name="error_title">No pudimos consultar el tiempo</string>
+    <string name="error_configuration">Falta configurar el servicio del tiempo.</string>
+    <string name="error_connectivity">Revisa tu conexión a internet.</string>
+    <string name="error_timeout">El servicio tardó demasiado en responder.</string>
+    <string name="error_access">El servicio no pudo validar el acceso.</string>
+    <string name="error_limit">Se alcanzó el límite de consultas. Inténtalo más tarde.</string>
+    <string name="error_http">El servicio no pudo atender la solicitud.</string>
+    <string name="error_decoding">No pudimos leer los datos del tiempo.</string>
+    <string name="error_unexpected">Ocurrió un problema inesperado.</string>
+    <string name="retry">Reintentar</string>
 </resources>
