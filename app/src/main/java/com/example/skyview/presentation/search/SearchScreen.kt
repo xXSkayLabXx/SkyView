@@ -2,7 +2,9 @@ package com.example.skyview.presentation.search
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -129,7 +131,11 @@ private fun SearchContent(
     AnimatedContent(
         targetState = status,
         modifier = modifier,
-        transitionSpec = { fadeIn() togetherWith ExitTransition.None },
+        transitionSpec = {
+            fadeIn(animationSpec = tween(durationMillis = 150)) togetherWith
+                    fadeOut(animationSpec = tween(durationMillis = 0))
+        },
+        contentKey =  {it::class},
         label = "Search feedback"
     ) { current ->
         if (current is SearchStatus.Success) {
