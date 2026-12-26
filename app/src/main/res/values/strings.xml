@@ -17,4 +17,13 @@
     <string name="error_decoding">No pudimos leer los datos del tiempo.</string>
     <string name="error_unexpected">Ocurrió un problema inesperado.</string>
     <string name="retry">Reintentar</string>
+    <string name="forecast_title">Pronóstico de 3 días</string>
+    <string name="forecast_back">Volver a la búsqueda</string>
+    <string name="forecast_loading">Consultando el pronóstico…</string>
+    <string name="forecast_error">No pudimos cargar el pronóstico</string>
+    <string name="forecast_today">Hoy · %1$s</string>
+    <string name="forecast_date_pattern">d MMMM</string>
+    <string name="forecast_weekday_pattern">EEEE d</string>
+    <string name="forecast_average">Media diaria</string>
+    <string name="forecast_celsius">%1$s °C</string>
 </resources>

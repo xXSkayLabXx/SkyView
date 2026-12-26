@@ -12,6 +12,6 @@ interface LocationService {
 }
 
 @Serializable
-data class LocationDto(val name: String, val country: String) {
-    fun toDomain() = Location(name, country)
+data class LocationDto(val name: String, val country: String, val id: Long? = null) {
+    fun toDomain() = Location(name, country, id)
 }

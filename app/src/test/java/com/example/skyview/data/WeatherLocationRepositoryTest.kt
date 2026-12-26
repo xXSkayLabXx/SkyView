@@ -31,9 +31,17 @@ class WeatherLocationRepositoryTest {
     fun searchesWithEncodedQueryAndPreservesAllMatchesInOrder() = runTest {
         var sent: Request? = null
         val repository = repository(
-            """[{"name":"São Paulo","country":"Brazil","id":1},{"name":"São Paulo","country":"Portugal"}]"""
+            """[
+                {"name":"São Paulo","country":"Brazil","id":1},
+                {"name":"São Paulo","country":"Portugal","id":2},
+                {"name":"São Paulo","country":"Angola"}
+            ]"""
         ) { sent = it }
-        val locations = listOf(Location("São Paulo", "Brazil"), Location("São Paulo", "Portugal"))
+        val locations = listOf(
+            Location("São Paulo", "Brazil", 1),
+            Location("São Paulo", "Portugal", 2),
+            Location("São Paulo", "Angola")
+        )
         assertEquals(Result.Success(locations), repository.search("São Paulo"))
         val request = requireNotNull(sent)
         assertEquals("GET", request.method)

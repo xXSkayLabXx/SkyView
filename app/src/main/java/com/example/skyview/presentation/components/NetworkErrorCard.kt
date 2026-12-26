@@ -30,7 +30,12 @@ private val NetworkError.message: Int
     }
 
 @Composable
-fun NetworkErrorCard(error: NetworkError, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+fun NetworkErrorCard(
+    error: NetworkError,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+    @StringRes title: Int = R.string.error_title
+) {
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(24.dp),
@@ -43,7 +48,7 @@ fun NetworkErrorCard(error: NetworkError, onRetry: () -> Unit, modifier: Modifie
         ) {
             WeatherMark(Modifier.size(80.dp))
             Text(
-                stringResource(R.string.error_title),
+                stringResource(title),
                 style = MaterialTheme.typography.headlineSmall,
                 textAlign = TextAlign.Center
             )

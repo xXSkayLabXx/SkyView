@@ -19,6 +19,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
@@ -35,7 +36,12 @@ import com.example.skyview.presentation.components.WeatherMark
 import com.example.skyview.presentation.theme.SkyViewTheme
 
 @Composable
-fun SearchScreen(state: SearchUiState, onQueryChange: (String) -> Unit, onRetry: () -> Unit) {
+fun SearchScreen(
+    state: SearchUiState,
+    onQueryChange: (String) -> Unit,
+    onRetry: () -> Unit,
+    onSelect: (Location) -> Unit
+) {
     val colors = MaterialTheme.colorScheme
     BoxWithConstraints(
         Modifier.fillMaxSize()
@@ -49,14 +55,14 @@ fun SearchScreen(state: SearchUiState, onQueryChange: (String) -> Unit, onRetry:
         if (landscape) {
             Row(pane, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 SearchHeader(state.query, onQueryChange, Modifier.weight(1f).fillMaxHeight())
-                SearchContent(state.status, onRetry, Modifier.weight(1.2f).fillMaxHeight())
+                SearchContent(state.status, onRetry, onSelect, Modifier.weight(1.2f).fillMaxHeight())
             }
         } else {
             BoxWithConstraints(pane) {
                 val headerLimit = maxHeight * 0.5f
                 Column {
                     SearchHeader(state.query, onQueryChange, Modifier.heightIn(max = headerLimit))
-                    SearchContent(state.status, onRetry, Modifier.weight(1f).fillMaxWidth())
+                    SearchContent(state.status, onRetry, onSelect, Modifier.weight(1f).fillMaxWidth())
                 }
             }
         }
@@ -113,7 +119,13 @@ private fun SearchHeader(query: String, onChange: (String) -> Unit, modifier: Mo
 }
 
 @Composable
-private fun SearchContent(status: SearchStatus, onRetry: () -> Unit, modifier: Modifier) {
+private fun SearchContent(
+    status: SearchStatus,
+    onRetry: () -> Unit,
+    onSelect: (Location) -> Unit,
+    modifier: Modifier
+) {
+    val focus = LocalFocusManager.current
     AnimatedContent(
         targetState = status,
         modifier = modifier,
@@ -126,7 +138,12 @@ private fun SearchContent(status: SearchStatus, onRetry: () -> Unit, modifier: M
                 contentPadding = PaddingValues(vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                items(current.locations) { LocationCard(it) }
+                items(current.locations) { location ->
+                    LocationCard(location) {
+                        focus.clearFocus()
+                        onSelect(location)
+                    }
+                }
             }
         } else {
             Column(
@@ -171,10 +188,11 @@ private fun EmptyState(noMatches: Boolean) {
 }
 
 @Composable
-private fun LocationCard(location: Location) {
+private fun LocationCard(location: Location, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(
-        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         border = BorderStroke(1.dp, colors.outlineVariant)
     ) {
@@ -186,10 +204,16 @@ private fun LocationCard(location: Location) {
                 tint = colors.primary
             )
             Spacer(Modifier.width(16.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(location.name, style = MaterialTheme.typography.titleLarge)
                 Text(location.country, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
             }
+            Icon(
+                painterResource(R.drawable.ic_back),
+                contentDescription = null,
+                modifier = Modifier.rotate(180f),
+                tint = colors.primary
+            )
         }
     }
 }
@@ -197,7 +221,7 @@ private fun LocationCard(location: Location) {
 @Preview
 @Composable
 private fun GuidePreview() {
-    SkyViewTheme(dark = false) { SearchScreen(SearchUiState(), {}, {}) }
+    SkyViewTheme(dark = false) { SearchScreen(SearchUiState(), {}, {}, {}) }
 }
 
 @Preview(widthDp = 720, heightDp = 360)
@@ -205,6 +229,6 @@ private fun GuidePreview() {
 private fun ResultsPreview() {
     val locations = listOf(Location("Lima", "Perú"), Location("Lisboa", "Portugal"))
     SkyViewTheme(dark = true) {
-        SearchScreen(SearchUiState("Li", SearchStatus.Success(locations)), {}, {})
+        SearchScreen(SearchUiState("Li", SearchStatus.Success(locations)), {}, {}, {})
     }
 }

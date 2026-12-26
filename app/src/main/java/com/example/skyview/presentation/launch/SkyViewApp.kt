@@ -12,6 +12,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.example.skyview.presentation.forecast.ForecastDetail
+import com.example.skyview.presentation.forecast.ForecastScreen
+import com.example.skyview.presentation.forecast.ForecastViewModel
 import com.example.skyview.presentation.search.SearchScreen
 import com.example.skyview.presentation.search.SearchViewModel
 import kotlinx.serialization.Serializable
@@ -46,10 +49,23 @@ fun SkyViewApp(viewModel: LaunchViewModel) {
             }
             if (motion) LaunchScreen(progress = state.progress)
         }
-        composable<Main> {
+        composable<Main> { entry ->
             val search = hiltViewModel<SearchViewModel>()
             val state by search.uiState.collectAsStateWithLifecycle()
-            SearchScreen(state, search::onQueryChange, search::retry)
+            SearchScreen(state, search::onQueryChange, search::retry) { location ->
+                if (controller.currentBackStackEntry == entry) {
+                    controller.navigate(ForecastDetail(location.name, location.country, location.id))
+                }
+            }
+        }
+        composable<ForecastDetail> { entry ->
+            val forecast = hiltViewModel<ForecastViewModel>()
+            val state by forecast.uiState.collectAsStateWithLifecycle()
+            ForecastScreen(
+                state = state,
+                onBack = { if (controller.currentBackStackEntry == entry) controller.popBackStack() },
+                onRetry = forecast::retry
+            )
         }
     }
 }

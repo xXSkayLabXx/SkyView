@@ -50,6 +50,8 @@ android {
 }
 
 dependencies {
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network)
     implementation(libs.hilt.android)
     implementation(libs.androidx.hilt.viewmodel)
     ksp(libs.hilt.compiler)

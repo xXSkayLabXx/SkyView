@@ -12,7 +12,10 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.test.platform.app.InstrumentationRegistry
+import com.example.skyview.di.ForecastModule
 import com.example.skyview.di.LocationModule
+import com.example.skyview.domain.DailyForecast
+import com.example.skyview.domain.ForecastRepository
 import com.example.skyview.domain.Location
 import com.example.skyview.domain.LocationRepository
 import com.example.skyview.domain.NetworkError
@@ -25,6 +28,7 @@ import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.UninstallModules
+import java.time.LocalDate
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.channels.Channel
 import org.junit.Assert.assertEquals
@@ -32,10 +36,19 @@ import org.junit.Rule
 import org.junit.Test
 
 @HiltAndroidTest
-@UninstallModules(LocationModule::class)
+@UninstallModules(LocationModule::class, ForecastModule::class)
 class SkyViewTest {
     private val calls = CopyOnWriteArrayList<String>()
     private val responses = Channel<Result<List<Location>>>(Channel.UNLIMITED)
+    private val selections = CopyOnWriteArrayList<Location>()
+    private val forecasts = Channel<Result<List<DailyForecast>>>(Channel.UNLIMITED)
+
+    @BindValue
+    @JvmField
+    val forecastRepository = ForecastRepository { location ->
+        selections.add(location)
+        forecasts.receive()
+    }
 
     @BindValue
     @JvmField
@@ -50,6 +63,7 @@ class SkyViewTest {
     @get:Rule(order = 1) val compose = createAndroidComposeRule<MainActivity>()
 
     private val field get() = compose.onNode(hasSetTextAction())
+    private val back get() = compose.onNodeWithContentDescription(compose.activity.getString(R.string.forecast_back))
 
     private fun awaitText(text: String) {
         compose.waitUntil(10_000) {
@@ -105,6 +119,85 @@ class SkyViewTest {
     }
 
     @Test
+    fun secondMatchSurvivesRotationAndRetryThenReturnsToSearch() {
+        val first = Location("São José", "Brasil", 1)
+        val second = Location("São José", "Portugal", 2)
+        awaitText(compose.activity.getString(R.string.empty_title))
+        field.performTextReplacement(" São ")
+        responses.trySend(Result.Success(listOf(first, second)))
+        awaitText(second.country)
+        compose.onNodeWithText(second.country).assertHasClickAction().performTouchInput { doubleClick() }
+        val loading = compose.activity.getString(R.string.forecast_loading)
+        awaitText(loading)
+        awaitText(second.name)
+        awaitText(second.country)
+        back.assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
+        rotate()
+        awaitText(loading)
+        assertEquals(listOf(second), selections)
+
+        forecasts.trySend(Result.Failure(NetworkError.Timeout))
+        val error = compose.activity.getString(R.string.forecast_error)
+        awaitText(error)
+        awaitText(compose.activity.getString(R.string.error_timeout))
+        rotate()
+        awaitText(error)
+        awaitText(second.name)
+        assertEquals(listOf(second), selections)
+        compose.onNodeWithText(compose.activity.getString(R.string.retry))
+            .performScrollTo().assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp).performClick()
+        awaitText(loading)
+        val days = listOf(
+            DailyForecast(LocalDate.of(2026, 1, 31), -2.5, "Nieve", null),
+            DailyForecast(LocalDate.of(2026, 2, 1), 4.0, "Parcialmente nublado", null),
+            DailyForecast(LocalDate.of(2026, 2, 2), 6.3, "Lluvia ligera intermitente", null)
+        )
+        forecasts.trySend(Result.Success(days))
+        repeat(2) { index ->
+            if (index == 1) rotate()
+            awaitText(second.name)
+            awaitText(second.country)
+            awaitText("Nieve")
+            compose.onNodeWithText("Nieve").assertTextContains("Hoy · 31 enero").assertTextContains("-2,5 °C")
+            awaitText("Parcialmente nublado")
+            compose.onNodeWithText("Parcialmente nublado").assertTextContains("Domingo 1").assertTextContains("4 °C")
+            awaitText("Lluvia ligera intermitente")
+            compose.onNodeWithText("Lluvia ligera intermitente").assertTextContains("Lunes 2").assertTextContains("6,3 °C")
+        }
+        assertEquals(listOf(second, second), selections)
+        back.performClick()
+        awaitText(first.country)
+        awaitText(second.country)
+        field.assertTextContains(" São ")
+        assertEquals(listOf("São"), calls)
+    }
+
+    @Test
+    fun systemBackDuringLoadingAndErrorRestoresSearchWithoutId() {
+        val location = Location("San Fernando del Valle de Catamarca", "Argentina & región")
+        awaitText(compose.activity.getString(R.string.empty_title))
+        field.performTextReplacement("San")
+        responses.trySend(Result.Success(listOf(location)))
+        for (attempt in 1..2) {
+            awaitText(location.name)
+            compose.onNodeWithText(location.name).performClick()
+            awaitText(compose.activity.getString(R.string.forecast_loading))
+            awaitText(location.name)
+            awaitText(location.country)
+            compose.waitUntil(5_000) { selections.size == attempt }
+            if (attempt == 2) {
+                forecasts.trySend(Result.Failure(NetworkError.Connectivity))
+                awaitText(compose.activity.getString(R.string.forecast_error))
+            }
+            compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            compose.waitUntil(5_000) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+            field.assertTextContains("San")
+        }
+        assertEquals(listOf(location, location), selections)
+        assertEquals(listOf("San"), calls)
+    }
+
+    @Test
     fun searchSurvivesRotationAcrossDebounceLoadingErrorAndSuccess() {
         awaitText(compose.activity.getString(R.string.empty_title))
         field.performTextReplacement(" Li ")
@@ -153,6 +246,7 @@ class SkyViewComponentTest {
                 NetworkErrorCard(NetworkError.Connectivity, onRetry = { retries++ })
             }
         }
+        compose.onNodeWithText(context.getString(R.string.error_title)).assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.error_connectivity)).assertIsDisplayed()
         val retry = compose.onNodeWithText(context.getString(R.string.retry))
         retry.assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
@@ -167,7 +261,7 @@ class SkyViewComponentTest {
         val dark = mutableStateOf(false)
         compose.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
-                SkyViewTheme(dark.value) { SearchScreen(SearchUiState(), {}, {}) }
+                SkyViewTheme(dark.value) { SearchScreen(SearchUiState(), {}, {}, {}) }
             }
         }
         for (night in listOf(false, true)) {

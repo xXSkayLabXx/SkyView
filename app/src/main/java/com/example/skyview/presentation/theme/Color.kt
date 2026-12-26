@@ -4,6 +4,10 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
+internal val ForecastIndigo = Color(0xFF21366F)
+internal val ForecastBlue = Color(0xFF3457AA)
+internal val ForecastAmber = Color(0xFFFFD083)
+
 internal val LightSky = lightColorScheme(
     primary = Color(0xFF374BB0),
     onPrimary = Color.White,
