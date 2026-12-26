@@ -1,6 +1,5 @@
 package com.example.skyview.data.network
 
-import com.example.skyview.di.NetworkModule
 import com.example.skyview.di.weatherClient
 import com.example.skyview.domain.NetworkError
 import com.example.skyview.domain.Result
@@ -9,11 +8,7 @@ import java.net.UnknownHostException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.Serializable
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.Protocol
 import okhttp3.Request
-import okhttp3.Response
-import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.*
 import org.junit.Test
 import retrofit2.http.GET
@@ -36,21 +31,8 @@ class WeatherNetworkTest {
         status: Int = 200,
         json: String = """{"name":"Lima","extra":true}""",
         inspect: (Request) -> Unit = {}
-    ): Fixture {
-        val client = weatherClient(credential).newBuilder().addInterceptor { chain ->
-            val request = chain.request()
-            inspect(request)
-            Response.Builder()
-                .request(request)
-                .protocol(Protocol.HTTP_1_1)
-                .code(status)
-                .message("Fixture")
-                .header("Location", "https://example.org/")
-                .body(json.toResponseBody("application/json".toMediaType()))
-                .build()
-        }.build()
-        return NetworkModule.retrofit(client, NetworkModule.json()).create(Fixture::class.java)
-    }
+    ): Fixture =
+        fixtureRetrofit(credential, status, json, inspect).create(Fixture::class.java)
 
     @Test
     fun authenticatesOnceAndIgnoresUnknownFields() = runTest {

@@ -1,8 +1,13 @@
 <resources>
     <string name="app_name">SkyView</string>
-    <string name="empty_title">Aún no hay ciudades</string>
-    <string name="empty_hint">Busca una ciudad para consultar el tiempo.</string>
-    <string name="error_title">No pudimos consultar el tiempo</string>
+    <string name="search_city">Buscar ciudad</string>
+    <string name="clear_search">Borrar búsqueda</string>
+    <string name="empty_title">Encuentra tu ciudad</string>
+    <string name="empty_hint">Escribe al menos 2 caracteres para empezar.</string>
+    <string name="no_matches_title">Sin resultados</string>
+    <string name="no_matches_hint">Revisa el nombre o busca otra ciudad.</string>
+    <string name="search_loading">Buscando ciudades…</string>
+    <string name="error_title">No pudimos buscar ciudades</string>
     <string name="error_configuration">Falta configurar el servicio del tiempo.</string>
     <string name="error_connectivity">Revisa tu conexión a internet.</string>
     <string name="error_timeout">El servicio tardó demasiado en responder.</string>

@@ -1,14 +1,11 @@
 package com.example.skyview.presentation.launch
 
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -53,44 +50,6 @@ private fun Brand(modifier: Modifier = Modifier) {
 }
 
 @Composable
-internal fun MainScreen() {
-    val colors = MaterialTheme.colorScheme
-    SkyLayout(
-        artwork = {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                WeatherMark(Modifier.size(124.dp))
-                Brand()
-            }
-        },
-        content = {
-            Surface(
-                modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                border = BorderStroke(1.dp, colors.outlineVariant)
-            ) {
-                Column(
-                    Modifier.padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Text(
-                        stringResource(R.string.empty_title),
-                        style = MaterialTheme.typography.headlineSmall,
-                        textAlign = TextAlign.Center
-                    )
-                    Text(
-                        stringResource(R.string.empty_hint),
-                        color = colors.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyLarge,
-                        textAlign = TextAlign.Center
-                    )
-                }
-            }
-        }
-    )
-}
-
-@Composable
 private fun SkyLayout(artwork: @Composable () -> Unit, content: @Composable () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val sky = Brush.verticalGradient(listOf(colors.primaryContainer, colors.background))
@@ -128,10 +87,4 @@ private fun SkyLayout(artwork: @Composable () -> Unit, content: @Composable () -
 @Composable
 private fun LightLaunchPreview() {
     SkyViewTheme(dark = false) { LaunchScreen(1f) }
-}
-
-@Preview(widthDp = 720, heightDp = 360)
-@Composable
-private fun DarkMainPreview() {
-    SkyViewTheme(dark = true) { MainScreen() }
 }

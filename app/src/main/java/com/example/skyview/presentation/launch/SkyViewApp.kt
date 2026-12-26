@@ -7,10 +7,13 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.*
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.example.skyview.presentation.search.SearchScreen
+import com.example.skyview.presentation.search.SearchViewModel
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -43,6 +46,10 @@ fun SkyViewApp(viewModel: LaunchViewModel) {
             }
             if (motion) LaunchScreen(progress = state.progress)
         }
-        composable<Main> { MainScreen() }
+        composable<Main> {
+            val search = hiltViewModel<SearchViewModel>()
+            val state by search.uiState.collectAsStateWithLifecycle()
+            SearchScreen(state, search::onQueryChange, search::retry)
+        }
     }
 }

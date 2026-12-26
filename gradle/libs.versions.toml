@@ -13,6 +13,9 @@ hilt = "2.59.2"
 retrofit = "3.0.0"
 
 [libraries]
+hilt-testing = { module = "com.google.dagger:hilt-android-testing", version.ref = "hilt" }
+mockk = { module = "io.mockk:mockk", version = "1.14.6" }
+androidx-hilt-viewmodel = { module = "androidx.hilt:hilt-lifecycle-viewmodel-compose", version = "1.3.0" }
 hilt-android = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }
 hilt-compiler = { module = "com.google.dagger:hilt-compiler", version.ref = "hilt" }
 retrofit-core = { module = "com.squareup.retrofit2:retrofit", version.ref = "retrofit" }
