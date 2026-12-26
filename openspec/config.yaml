@@ -1,0 +1,19 @@
+schema: spec-driven
+
+context: |
+  Android project in Kotlin for a technical assessment (Weather API - Bold).
+  - Stack: Jetpack Compose, Material 3, Navigation Compose (type-safe), Hilt, Retrofit, Kotlinx Serialization, Coroutines/Flow, Coil.
+  - Architecture: Clean Architecture (data, domain, presentation) + MVVM with StateFlow and a sealed UiState (Loading, Success, Error, Empty).
+  - minSdk: 26.
+  - Security: The WeatherAPI key must NOT be hardcoded; expose it via BuildConfig read from local.properties.
+  - UX/UI: Modern, clean fintech/weather aesthetic, cohesive Material 3 palette, clear typographic hierarchy, and full support for portrait and landscape orientations without state loss or clipping.
+  - Real-time search: use debounce(300ms), distinctUntilChanged, and flatMapLatest.
+  - Testing: JUnit, MockK, and Turbine for unit tests covering UseCases, Repository, and ViewModels.
+  - No legacy code: no XML layouts, no LiveData, no AsyncTask.
+  - Language: Code, comments, docs, and commits in English. User-facing strings in strings.xml (Spanish).
+
+rules:
+  proposal:
+    - Keep proposals concise (max 300 words) and include network edge cases and screen rotation behavior.
+  design:
+    - Explicitly describe how the UI adapts for both portrait and landscape orientations.
