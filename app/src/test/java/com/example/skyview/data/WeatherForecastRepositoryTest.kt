@@ -3,10 +3,12 @@ package com.example.skyview.data
 import com.example.skyview.data.network.ForecastService
 import com.example.skyview.data.network.fixtureRetrofit
 import com.example.skyview.di.ForecastModule
+import com.example.skyview.domain.CurrentWeather
 import com.example.skyview.domain.DailyForecast
 import com.example.skyview.domain.Location
 import com.example.skyview.domain.NetworkError
 import com.example.skyview.domain.Result
+import com.example.skyview.domain.WeatherForecast
 import io.mockk.coEvery
 import io.mockk.mockk
 import java.net.SocketTimeoutException
@@ -32,6 +34,9 @@ class WeatherForecastRepositoryTest {
         }
     """.trimIndent()
 
+    private fun withCurrent(current: String) =
+        payload.replace("\"forecast\":", "\"current\":$current,\"forecast\":")
+
     private fun repository(
         json: String = payload,
         status: Int = 200,
@@ -45,9 +50,10 @@ class WeatherForecastRepositoryTest {
     @Test
     fun requestsThreeSpanishDaysByIdOrEncodedLocation() = runTest {
         for ((selection, query) in listOf(city to "id:42", city.copy(id = null) to "São Paulo, Brasil")) {
-            var request: Request? = null
-            repository { request = it }.forecast(selection)
-            val sent = requireNotNull(request)
+            val requests = mutableListOf<Request>()
+            val result = repository { requests.add(it) }.forecast(selection)
+            assertTrue(result is Result.Success)
+            val sent = requests.single()
             assertEquals("GET", sent.method)
             assertEquals("/v1/forecast.json", sent.url.encodedPath)
             assertEquals(listOf("3"), sent.url.queryParameterValues("days"))
@@ -64,13 +70,59 @@ class WeatherForecastRepositoryTest {
             DailyForecast(LocalDate.of(2026, 2, 1), 0.3, "Nieve", icon),
             DailyForecast(LocalDate.of(2026, 2, 2), 5.0, "Lluvia", null)
         )
-        assertEquals(Result.Success(expected), repository().forecast(city))
+        assertEquals(Result.Success(WeatherForecast(null, expected)), repository().forecast(city))
+    }
+
+    @Test
+    fun keepsCurrentConditionsSeparateFromDailyAveragesInOneRequest() = runTest {
+        val json = withCurrent(
+            """{"temp_c":-1.5,"humidity":80,"condition":{"text":" Nieve ","code":1210,"icon":"//cdn.weatherapi.com/night.png"}}"""
+        )
+        val requests = mutableListOf<Request>()
+        val forecast = (repository(json) { requests.add(it) }.forecast(city) as Result.Success).value
+        assertEquals("/v1/forecast.json", requests.single().url.encodedPath)
+        assertEquals(CurrentWeather(-1.5, "Nieve", "https://cdn.weatherapi.com/night.png"), forecast.current)
+        assertEquals(DailyForecast(LocalDate.of(2026, 1, 31), -2.5, "Sol", icon), forecast.days.first())
+        assertEquals(3, forecast.days.size)
+    }
+
+    @Test
+    fun zeroIsValidEvenWithMissingOrInvalidCurrentIcon() = runTest {
+        val invalidIcons = listOf(
+            "",
+            ",\"icon\":{}",
+            ",\"icon\":\"http://example.org/icon\"",
+            ",\"icon\":\"$icon?key=fixture\""
+        )
+        for (field in invalidIcons) {
+            val json = withCurrent("""{"temp_c":0,"condition":{"text":"Niebla"$field}}""")
+            val forecast = (repository(json).forecast(city) as Result.Success).value
+            assertEquals(CurrentWeather(0.0, "Niebla", null), forecast.current)
+        }
+    }
+
+    @Test
+    fun invalidObservationLeavesTheSameThreeDaysAvailable() = runTest {
+        val expected = repository().forecast(city)
+        for (current in listOf(
+            "null", "[]", "42", "{}",
+            """{"condition":{"text":"Sol"}}""",
+            """{"temp_c":null,"condition":{"text":"Sol"}}""",
+            """{"temp_c":"bad","condition":{"text":"Sol"}}""",
+            """{"temp_c":1e400,"condition":{"text":"Sol"}}""",
+            """{"temp_c":3,"condition":{"text":"  "}}""",
+            """{"temp_c":3,"condition":null}""",
+            """{"temp_c":3,"condition":{"text":42}}"""
+        )) {
+            assertEquals(current, expected, repository(withCurrent(current)).forecast(city))
+        }
     }
 
     @Test
     fun rejectsMissingDuplicateOrInvalidDaysAndMalformedValues() = runTest {
         val invalid = listOf(
             "{}",
+            withCurrent("""{"temp_c":22,"condition":{"text":"Sol"}}""").replace("avgtemp_c", "missing"),
             payload.replace("2026-02-02", "2026-02-03"),
             payload.replace("2026-02-02", "2026-02-01"),
             payload.replace("2026-02-02", "2026-02-30"),

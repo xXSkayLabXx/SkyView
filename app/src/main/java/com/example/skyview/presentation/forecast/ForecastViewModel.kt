@@ -4,11 +4,11 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
-import com.example.skyview.domain.DailyForecast
 import com.example.skyview.domain.GetForecastUseCase
 import com.example.skyview.domain.Location
 import com.example.skyview.domain.NetworkError
 import com.example.skyview.domain.Result
+import com.example.skyview.domain.WeatherForecast
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,7 +28,7 @@ data class ForecastUiState(
 
 sealed interface ForecastStatus {
     data object Loading : ForecastStatus
-    data class Success(val days: List<DailyForecast>) : ForecastStatus
+    data class Success(val forecast: WeatherForecast) : ForecastStatus
     data class Error(val reason: NetworkError) : ForecastStatus
 }
 

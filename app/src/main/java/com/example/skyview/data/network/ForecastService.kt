@@ -2,6 +2,7 @@ package com.example.skyview.data.network
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 import retrofit2.Response
 import retrofit2.http.GET
 import retrofit2.http.Query
@@ -12,7 +13,20 @@ interface ForecastService {
 }
 
 @Serializable
-data class ForecastResponse(val location: LocalTimeDto, val forecast: ForecastDto)
+data class ForecastResponse(
+    val location: LocalTimeDto,
+    val forecast: ForecastDto,
+    val current: JsonElement? = null
+)
+
+@Serializable
+internal data class CurrentWeatherDto(
+    @SerialName("temp_c") val temperatureCelsius: Double,
+    val condition: CurrentConditionDto
+)
+
+@Serializable
+internal data class CurrentConditionDto(val text: String, val icon: JsonElement? = null)
 
 @Serializable
 data class LocalTimeDto(@SerialName("localtime") val localTime: String)

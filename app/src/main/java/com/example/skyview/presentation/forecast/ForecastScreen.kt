@@ -25,8 +25,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.skyview.R
+import com.example.skyview.domain.CurrentWeather
 import com.example.skyview.domain.DailyForecast
 import com.example.skyview.domain.Location
+import com.example.skyview.domain.WeatherForecast
 import com.example.skyview.presentation.components.NetworkErrorCard
 import com.example.skyview.presentation.theme.ForecastAmber
 import com.example.skyview.presentation.theme.ForecastBlue
@@ -56,7 +58,7 @@ fun ForecastScreen(state: ForecastUiState, onBack: () -> Unit, onRetry: () -> Un
                 Column(Modifier.weight(0.85f)) {
                     BackButton(onBack)
                     Column(Modifier.verticalScroll(rememberScrollState())) {
-                        LocationHeader(state.location)
+                        LocationHeader(state)
                     }
                 }
                 Column(Modifier.weight(1.15f).verticalScroll(rememberScrollState()).padding(top = 16.dp)) {
@@ -67,7 +69,7 @@ fun ForecastScreen(state: ForecastUiState, onBack: () -> Unit, onRetry: () -> Un
             Column(pane) {
                 BackButton(onBack)
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    LocationHeader(state.location)
+                    LocationHeader(state)
                     ForecastContent(state.status, onRetry)
                 }
             }
@@ -91,7 +93,8 @@ private fun BackButton(onBack: () -> Unit) {
 }
 
 @Composable
-private fun LocationHeader(location: Location) {
+private fun LocationHeader(state: ForecastUiState) {
+    val location = state.location
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 20.dp)) {
         Text(
@@ -101,17 +104,42 @@ private fun LocationHeader(location: Location) {
             style = MaterialTheme.typography.headlineLarge
         )
         Row(
-            Modifier.padding(top = 4.dp, bottom = 20.dp),
+            Modifier.padding(top = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Icon(painterResource(R.drawable.ic_pin), null, Modifier.size(18.dp), tint = colors.primary)
             Text(location.country, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
         }
-        Text(
-            stringResource(R.string.forecast_title),
-            color = colors.primary,
-            style = MaterialTheme.typography.titleMedium
+        val status = state.status
+        if (status is ForecastStatus.Success) {
+            Spacer(Modifier.height(20.dp))
+            CurrentConditions(status.forecast.current)
+        }
+    }
+}
+
+@Composable
+private fun CurrentConditions(current: CurrentWeather?) {
+    if (current == null) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.colorScheme.secondaryContainer
+        ) {
+            Text(
+                stringResource(R.string.weather_now_unavailable),
+                modifier = Modifier.padding(16.dp),
+                style = MaterialTheme.typography.bodyLarge
+            )
+        }
+    } else {
+        WeatherCard(
+            title = stringResource(R.string.weather_now),
+            celsius = current.temperatureCelsius,
+            condition = current.condition,
+            iconUrl = current.iconUrl,
+            isCurrent = true
         )
     }
 }
@@ -144,7 +172,13 @@ private fun ForecastContent(status: ForecastStatus, onRetry: () -> Unit) {
                 title = R.string.forecast_error
             )
             is ForecastStatus.Success -> Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                current.days.forEachIndexed { index, day ->
+                Text(
+                    stringResource(R.string.forecast_title),
+                    modifier = Modifier.semantics { heading() },
+                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.titleMedium
+                )
+                current.forecast.days.forEachIndexed { index, day ->
                     DayCard(day, today = index == 0)
                 }
             }
@@ -154,7 +188,6 @@ private fun ForecastContent(status: ForecastStatus, onRetry: () -> Unit) {
 
 @Composable
 private fun DayCard(day: DailyForecast, today: Boolean) {
-    val colors = MaterialTheme.colorScheme
     val date = if (today) {
         val format = DateTimeFormatter.ofPattern(stringResource(R.string.forecast_date_pattern), spanish)
         stringResource(R.string.forecast_today, day.date.format(format))
@@ -162,39 +195,53 @@ private fun DayCard(day: DailyForecast, today: Boolean) {
         val format = DateTimeFormatter.ofPattern(stringResource(R.string.forecast_weekday_pattern), spanish)
         day.date.format(format).replaceFirstChar { it.titlecase(spanish) }
     }
+    WeatherCard(date, day.averageCelsius, day.condition, day.iconUrl, isCurrent = false)
+}
+
+@Composable
+private fun WeatherCard(
+    title: String,
+    celsius: Double,
+    condition: String,
+    iconUrl: String?,
+    isCurrent: Boolean
+) {
+    val colors = MaterialTheme.colorScheme
     val temperature = stringResource(
         R.string.forecast_celsius,
-        NumberFormat.getNumberInstance(spanish).format(day.averageCelsius)
+        NumberFormat.getNumberInstance(spanish).format(celsius)
     )
-    val background = if (today) {
+    val background = if (isCurrent) {
         Modifier.background(Brush.linearGradient(listOf(ForecastIndigo, ForecastBlue)))
     } else Modifier
 
     Surface(
         modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
-        shape = RoundedCornerShape(if (today) 24.dp else 20.dp),
-        border = if (today) null else BorderStroke(1.dp, colors.outlineVariant),
-        contentColor = if (today) Color.White else colors.onSurface
+        shape = RoundedCornerShape(if (isCurrent) 24.dp else 20.dp),
+        border = if (isCurrent) null else BorderStroke(1.dp, colors.outlineVariant),
+        contentColor = if (isCurrent) Color.White else colors.onSurface
     ) {
         Column(background.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(date, style = MaterialTheme.typography.titleMedium)
+            Text(title, style = MaterialTheme.typography.titleMedium)
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 itemVerticalAlignment = Alignment.CenterVertically
             ) {
-                ConditionIcon(day.iconUrl, Modifier.size(if (today) 80.dp else 56.dp))
+                ConditionIcon(iconUrl, Modifier.size(if (isCurrent) 80.dp else 56.dp))
                 Column {
                     Text(
                         temperature,
-                        color = if (today) ForecastAmber else colors.tertiary,
-                        style = if (today) MaterialTheme.typography.displayMedium else MaterialTheme.typography.headlineSmall
+                        color = if (isCurrent) ForecastAmber else colors.tertiary,
+                        style = if (isCurrent) MaterialTheme.typography.displayMedium else MaterialTheme.typography.headlineSmall
                     )
-                    Text(stringResource(R.string.forecast_average), style = MaterialTheme.typography.labelMedium)
+                    if (!isCurrent) {
+                        Text(stringResource(R.string.forecast_average), style = MaterialTheme.typography.labelMedium)
+                    }
                 }
             }
-            Text(day.condition, style = MaterialTheme.typography.bodyLarge)
+            Text(condition, style = MaterialTheme.typography.bodyLarge)
         }
     }
 }
@@ -203,10 +250,22 @@ private fun DayCard(day: DailyForecast, today: Boolean) {
 @Preview(widthDp = 740, heightDp = 360, fontScale = 1.5f)
 @Composable
 private fun ForecastPreview() {
+    ForecastPreviewContent(CurrentWeather(14.2, "Lluvia ligera intermitente", null))
+}
+
+@Preview
+@Composable
+private fun UnavailableObservationPreview() {
+    ForecastPreviewContent(null)
+}
+
+@Composable
+private fun ForecastPreviewContent(current: CurrentWeather?) {
     val days = List(3) { offset ->
         DailyForecast(LocalDate.of(2026, 1, 31).plusDays(offset.toLong()), 17.5 + offset, "Nublado", null)
     }
     SkyViewTheme {
-        ForecastScreen(ForecastUiState(Location("Bogotá", "Colombia"), ForecastStatus.Success(days)), {}, {})
+        val forecast = WeatherForecast(current, days)
+        ForecastScreen(ForecastUiState(Location("Bogotá", "Colombia"), ForecastStatus.Success(forecast)), {}, {})
     }
 }

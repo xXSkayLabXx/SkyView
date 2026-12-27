@@ -18,6 +18,8 @@
     <string name="error_unexpected">Ocurrió un problema inesperado.</string>
     <string name="retry">Reintentar</string>
     <string name="forecast_title">Pronóstico de 3 días</string>
+    <string name="weather_now">Ahora</string>
+    <string name="weather_now_unavailable">El clima actual no está disponible.</string>
     <string name="forecast_back">Volver a la búsqueda</string>
     <string name="forecast_loading">Consultando el pronóstico…</string>
     <string name="forecast_error">No pudimos cargar el pronóstico</string>

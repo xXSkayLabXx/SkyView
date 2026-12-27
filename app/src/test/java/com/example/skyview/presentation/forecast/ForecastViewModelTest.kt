@@ -2,12 +2,14 @@ package com.example.skyview.presentation.forecast
 
 import androidx.lifecycle.viewModelScope
 import app.cash.turbine.test
+import com.example.skyview.domain.CurrentWeather
 import com.example.skyview.domain.DailyForecast
 import com.example.skyview.domain.ForecastRepository
 import com.example.skyview.domain.GetForecastUseCase
 import com.example.skyview.domain.Location
 import com.example.skyview.domain.NetworkError
 import com.example.skyview.domain.Result
+import com.example.skyview.domain.WeatherForecast
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -28,6 +30,7 @@ class ForecastViewModelTest {
     private val repository = mockk<ForecastRepository>()
     private val city = Location("São Tomé & Príncipe", "São Tomé", 123)
     private val days = List(3) { DailyForecast(LocalDate.of(2026, 2, it + 1), 18.4, "Sol", null) }
+    private val forecast = WeatherForecast(CurrentWeather(15.2, "Lluvia", null), days)
 
     @Before
     fun setup() = Dispatchers.setMain(StandardTestDispatcher())
@@ -41,15 +44,15 @@ class ForecastViewModelTest {
     @Test
     fun retainsLocationAndLoadsOnceAcrossCollectors() = runTest {
         val selected = city.copy(id = null)
-        val response = CompletableDeferred<Result<List<DailyForecast>>>()
+        val response = CompletableDeferred<Result<WeatherForecast>>()
         coEvery { repository.forecast(selected) } coAnswers { response.await() }
         val model = model(selected)
         model.uiState.test { assertEquals(ForecastUiState(selected), awaitItem()) }
         runCurrent()
         model.uiState.test {
             assertEquals(ForecastUiState(selected), awaitItem())
-            response.complete(Result.Success(days))
-            assertEquals(ForecastUiState(selected, ForecastStatus.Success(days)), awaitItem())
+            response.complete(Result.Success(forecast))
+            assertEquals(ForecastUiState(selected, ForecastStatus.Success(forecast)), awaitItem())
         }
         model.retry()
         runCurrent()
@@ -58,7 +61,7 @@ class ForecastViewModelTest {
 
     @Test
     fun retriesTheSameCityOnceWhilePending() = runTest {
-        val retry = CompletableDeferred<Result<List<DailyForecast>>>()
+        val retry = CompletableDeferred<Result<WeatherForecast>>()
         coEvery { repository.forecast(city) } returns Result.Failure(NetworkError.Timeout) coAndThen {
             retry.await()
         }
@@ -69,8 +72,8 @@ class ForecastViewModelTest {
             model.retry()
             model.retry()
             assertEquals(ForecastUiState(city), awaitItem())
-            retry.complete(Result.Success(days))
-            assertEquals(ForecastUiState(city, ForecastStatus.Success(days)), awaitItem())
+            retry.complete(Result.Success(forecast))
+            assertEquals(ForecastUiState(city, ForecastStatus.Success(forecast)), awaitItem())
         }
         coVerify(exactly = 2) { repository.forecast(city) }
     }
